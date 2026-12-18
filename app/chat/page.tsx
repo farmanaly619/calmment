@@ -53,7 +53,7 @@ export default function ChatPage() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ message: text, history: messages.slice(-10) }),
       });
       const data = await res.json();
       setMessages((m) => [...m, { role: "bot", text: data.reply }]);
