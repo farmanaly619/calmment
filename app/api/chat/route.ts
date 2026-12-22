@@ -2,6 +2,25 @@ import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { isCrisis } from "@/lib/crisis";
 
+async function generateWithRetry(
+  ai: GoogleGenAI,
+  contents: { role: string; parts: { text: string }[] }[]
+) {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await ai.models.generateContent({
+        model: process.env.AI_MODEL || "gemini-3.5-flash",
+        contents,
+        config: { systemInstruction: SYSTEM_PROMPT, maxOutputTokens: 300 },
+      });
+    } catch (err) {
+      lastErr = err;
+      await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
+}
 const SYSTEM_PROMPT = `You are CalmMent, a calm, kind and supportive companion for university students and staff.
 - Listen first. Reply in 2 to 4 short sentences, in simple warm language.
 - Reply in the same language the user writes in (English or Roman Urdu).
@@ -40,11 +59,10 @@ export async function POST(req: Request) {
           }));
 
     const ai = new GoogleGenAI({ apiKey: process.env.AI_API_KEY });
-    const response = await ai.models.generateContent({
-      model: process.env.AI_MODEL || "gemini-3.5-flash",
-      contents: [...turns, { role: "user", parts: [{ text: message }] }],
-      config: { systemInstruction: SYSTEM_PROMPT, maxOutputTokens: 300 },
-    });
+    const response = await generateWithRetry(ai, [
+  ...turns,
+  { role: "user", parts: [{ text: message }] },
+  ]);
     return NextResponse.json({
       crisis: false,
       reply: response.text || FALLBACK,

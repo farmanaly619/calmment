@@ -6,6 +6,10 @@ import { supabase } from "@/lib/supabase";
 import { psychologist, emergencyLines } from "@/lib/help";
 
 type Msg = { role: "user" | "bot"; text: string };
+async function save(role: "user" | "bot", content: string) {
+  const { error } = await supabase.from("messages").insert({ role, content });
+  if (error) console.error("SAVE ERROR:", error.message);
+}
 
 function HelpCard() {
   return (
@@ -37,9 +41,23 @@ export default function ChatPage() {
   const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (!data.user) router.push("/login");
-    });
+  supabase.auth.getUser().then(async ({ data }) => {
+    if (!data.user) {
+      router.push("/login");
+      return;
+    }
+    const { data: rows } = await supabase
+      .from("messages")
+      .select("role, content")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (rows && rows.length > 0) {
+      const old = rows
+        .reverse()
+        .map((r) => ({ role: r.role as "user" | "bot", text: r.content }));
+      setMessages((m) => [m[0], ...old]);
+    }
+  });
   }, [router]);
 
   async function send() {
@@ -48,6 +66,7 @@ export default function ChatPage() {
     setInput("");
     setSending(true);
     setMessages((m) => [...m, { role: "user", text }]);
+    save("user", text);
 
     try {
       const res = await fetch("/api/chat", {
@@ -57,6 +76,7 @@ export default function ChatPage() {
       });
       const data = await res.json();
       setMessages((m) => [...m, { role: "bot", text: data.reply }]);
+      save("bot", data.reply);
       if (data.crisis) setShowHelp(true);
     } catch {
       setMessages((m) => [...m, { role: "bot", text: "Something went wrong. Please try again." }]);
