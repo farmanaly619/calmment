@@ -83,7 +83,16 @@ export default function ChatPage() {
     }
     setSending(false);
   }
-
+  async function clearChat() {
+  if (!confirm("Delete all your chat history? This cannot be undone.")) return;
+  const { error } = await supabase.from("messages").delete().gte("id", 0);
+  if (error) {
+    console.error("DELETE ERROR:", error.message);
+    return;
+  }
+  setMessages([{ role: "bot", text: "Hi, I'm CalmMent. How are you feeling today?" }]);
+  setShowHelp(false);
+  }
   async function logout() {
     await supabase.auth.signOut();
     router.push("/login");
@@ -97,6 +106,9 @@ export default function ChatPage() {
           <button onClick={() => setShowHelp(!showHelp)} className="rounded-full bg-red-100 px-3 py-1 text-sm text-red-700">
             Talk to a human
           </button>
+          <button onClick={clearChat} className="rounded-full border px-3 py-1 text-sm text-gray-600">
+            Delete chat
+            </button>
           <button onClick={logout} className="rounded-full border px-3 py-1 text-sm text-gray-600">
             Logout
           </button>
