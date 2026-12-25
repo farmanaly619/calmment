@@ -11,15 +11,16 @@ async function save(role: "user" | "bot", content: string) {
   if (error) console.error("SAVE ERROR:", error.message);
 }
 
-function HelpCard() {
+
+function HelpCard({ contact }: { contact: typeof psychologist }) {
   return (
     <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-gray-800">
       <p className="font-semibold text-red-700">Talk to a real person</p>
-      <p className="mt-2">{psychologist.name}</p>
+      <p className="mt-2">{contact.name}</p>
       <div className="mt-2 flex flex-wrap gap-2">
-        <a href={psychologist.whatsapp} target="_blank" className="rounded-full bg-green-600 px-3 py-1 text-white">WhatsApp</a>
-        <a href={`mailto:${psychologist.email}`} className="rounded-full bg-teal-600 px-3 py-1 text-white">Email</a>
-        <a href={psychologist.meetingLink} target="_blank" className="rounded-full bg-blue-600 px-3 py-1 text-white">Online session</a>
+        <a href={contact.whatsapp} target="_blank" className="rounded-full bg-green-600 px-3 py-1 text-white">WhatsApp</a>
+        <a href={`mailto:${contact.email}`} className="rounded-full bg-teal-600 px-3 py-1 text-white">Email</a>
+        <a href={contact.meetingLink} target="_blank" className="rounded-full bg-blue-600 px-3 py-1 text-white">Online session</a>
       </div>
       <p className="mt-3 font-semibold">Emergency helplines</p>
       <ul className="mt-1 space-y-1">
@@ -39,6 +40,7 @@ export default function ChatPage() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [contact, setContact] = useState(psychologist);
 
   useEffect(() => {
   supabase.auth.getUser().then(async ({ data }) => {
@@ -46,19 +48,36 @@ export default function ChatPage() {
       router.push("/login");
       return;
     }
+
+    // 1. Psychologist ki details database se lana
+    const { data: c } = await supabase
+      .from("help_contacts")
+      .select("name, whatsapp, email, meeting_link")
+      .eq("id", 1)
+      .maybeSingle();
+    if (c) {
+      setContact({
+        name: c.name,
+        whatsapp: c.whatsapp,
+        email: c.email,
+        meetingLink: c.meeting_link,
+      });
+    }
+
+    // 2. Purani chat load karna
     const { data: rows } = await supabase
       .from("messages")
       .select("role, content")
       .order("created_at", { ascending: false })
       .limit(50);
-    if (rows && rows.length > 0) {
+     if (rows && rows.length > 0) {
       const old = rows
         .reverse()
         .map((r) => ({ role: r.role as "user" | "bot", text: r.content }));
       setMessages((m) => [m[0], ...old]);
-    }
-  });
-  }, [router]);
+     }
+     });
+     }, [router]);
 
   async function send() {
     const text = input.trim();
@@ -123,7 +142,7 @@ export default function ChatPage() {
             </span>
           </div>
         ))}
-        {showHelp && <HelpCard />}
+        {showHelp && <HelpCard contact={contact} />}
       </div>
 
       <div className="flex gap-2 border-t p-3">
