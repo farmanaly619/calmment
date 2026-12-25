@@ -138,6 +138,10 @@ export default function ChatPage() {
           Send
         </button>
       </div>
+        <p className="px-4 pb-3 text-center text-xs text-gray-400">
+        CalmMent is a support tool, not therapy. In an emergency call 1122.{" "}
+        <a href="/privacy" className="underline">Privacy</a>
+        </p>
     </main>
   );
 }

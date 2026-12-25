@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -11,6 +12,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [agreed, setAgreed] = useState(false);
 
   async function handleSubmit() {
     setMessage("");
@@ -64,9 +66,28 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-800 outline-none focus:border-teal-500"
           />
+          {mode === "signup" && (
+  <label className="flex items-start gap-2 text-sm text-gray-600">
+    <input
+      type="checkbox"
+      checked={agreed}
+      onChange={(e) => setAgreed(e.target.checked)}
+      className="mt-1"
+    />
+          <span>
+            I have read the{" "}
+            <Link href="/privacy" target="_blank" className="text-teal-700 underline">
+              Privacy Policy
+            </Link>{" "}
+            and understand that CalmMent is a support tool, not therapy or an
+            emergency service.
+          </span>
+          </label>
+          )}
+
           <button
             onClick={handleSubmit}
-            disabled={loading}
+            disabled={loading || (mode === "signup" && !agreed)}
             className="w-full rounded-lg bg-teal-600 py-3 font-medium text-white hover:bg-teal-700 disabled:opacity-50"
           >
             {loading ? "Please wait..." : mode === "login" ? "Login" : "Sign Up"}
